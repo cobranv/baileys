@@ -1,6 +1,6 @@
 # @noxstra/baileys
 
-Fork of [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys) (v7.2.1) maintained for **NoXstra Assistant**.
+Fork of [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys) maintained for **NoXstra Assistant**. Based on Baileys v7.2.1; this package uses its own versioning (1.0.x).
 
 ## Custom pairing code
 
