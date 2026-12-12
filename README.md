@@ -166,3 +166,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Thus, the maintainers of the project can't be held liable for any potential misuse of this project.
+
+## NOXSTRA banner
+
+When the connection opens, `@noxstra/baileys` prints an ASCII NOXSTRA banner to the console. Disable it with `makeWASocket({ noxstraBanner: false })`.
