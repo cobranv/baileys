@@ -1,7 +1,7 @@
 {
   "name": "@noxstra/baileys",
   "type": "module",
-  "version": "7.2.4",
+  "version": "7.2.5",
   "description": "Baileys fork for NoXstra Assistant with custom pairing code support",
   "keywords": [
     "whatsapp",
@@ -39,7 +39,8 @@
     "update:version": "tsx ./scripts/update-version.ts",
     "test:helpers": "node test/noxstra-helpers.test.mjs",
     "test:sticker-audio": "node test/sticker-audio.test.mjs",
-    "test:view-once": "node test/view-once.test.mjs"
+    "test:view-once": "node test/view-once.test.mjs",
+    "test:sticker": "node test/sticker.test.mjs"
   },
   "dependencies": {
     "@cacheable/node-cache": "^1.4.0",

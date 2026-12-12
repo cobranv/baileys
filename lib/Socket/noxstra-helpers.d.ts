@@ -51,6 +51,10 @@ export interface NoxstraHelpers {
      * as normal media in the same call.
      */
     readViewOnce: (message: unknown, options?: ReadViewOnceOptions) => Promise<ReadViewOnceResult>;
+    /** Send an image as a static sticker. Input may be a Buffer, path, data URI, or URL. */
+    sendImageAsSticker: (jid: string, image: StickerAudioInput, quoted?: unknown, options?: StickerAudioOptions) => Promise<{ sent: unknown; sticker: Buffer; isAnimated: boolean }>;
+    /** Send a video as an animated sticker. */
+    sendVideoAsSticker: (jid: string, video: StickerAudioInput, quoted?: unknown, options?: StickerAudioOptions) => Promise<{ sent: unknown; sticker: Buffer; isAnimated: boolean }>;
 }
 
 export declare const normalizeUserJid: (input?: string | null) => string | null;

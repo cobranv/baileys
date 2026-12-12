@@ -33,6 +33,23 @@ Participant results are enriched with `pn`, `lid`, `isAdmin`, and
 `isSuperAdmin`. LID/PN pairs seen in group metadata are stored into
 Baileys' LID mapping cache automatically.
 
+## Stickers
+
+```js
+await sock.sendImageAsSticker(jid, image, quoted, {
+    packname: "NoXstra",
+    author: "Cobra"
+});
+
+await sock.sendVideoAsSticker(jid, video, quoted, {
+    packname: "NoXstra",
+    author: "Cobra"
+});
+```
+
+Same input and ffmpeg rules as audio stickers below. Returns
+`{ sent, sticker, isAnimated }`.
+
 ## Audio stickers
 
 Send one message whose sticker carries an audio track:
