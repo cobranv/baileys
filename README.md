@@ -33,6 +33,29 @@ Participant results are enriched with `pn`, `lid`, `isAdmin`, and
 `isSuperAdmin`. LID/PN pairs seen in group metadata are stored into
 Baileys' LID mapping cache automatically.
 
+## Audio stickers
+
+Send one message whose sticker carries an audio track:
+
+```js
+await sock.sendImageAsStickerAudio(jid, image, audio, quoted, {
+    packname: "NoXstra",
+    author: "Cobra"
+});
+
+await sock.sendVideoAsStickerAudio(jid, video, audio, quoted, {
+    packname: "NoXstra",
+    author: "Cobra"
+});
+```
+
+Image/video/audio inputs may be Buffers, file paths, data URIs, or
+http(s) URLs. The image becomes a static 512x512 WebP sticker, the video
+an animated one, and the audio is converted to Ogg Opus (max 60 seconds
+by default, `options.maxDuration`). Requires `ffmpeg` on PATH, or pass
+`options.ffmpegPath` / set `FFMPEG_PATH` (for example to the binary from
+`@ffmpeg-installer/ffmpeg` on panels without system ffmpeg).
+
 ## Install
 
 ```bash

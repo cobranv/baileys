@@ -37,6 +37,14 @@ export interface NoxstraHelpers {
     isBotAdmin: (group: string | GroupMetadata) => Promise<boolean>;
     /** All group admins, enriched like `getParticipant` results. */
     getGroupAdmins: (group: string | GroupMetadata) => Promise<EnrichedParticipant[]>;
+    /**
+     * Send a static audio sticker from an image + audio.
+     * Inputs may be Buffers, file paths, data URIs, or http(s) URLs.
+     * Requires ffmpeg on PATH (or options.ffmpegPath).
+     */
+    sendImageAsStickerAudio: (jid: string, image: StickerAudioInput, audio: StickerAudioInput, quoted?: unknown, options?: StickerAudioOptions) => Promise<StickerAudioResult>;
+    /** Send an animated audio sticker from a video + audio. */
+    sendVideoAsStickerAudio: (jid: string, video: StickerAudioInput, audio: StickerAudioInput, quoted?: unknown, options?: StickerAudioOptions) => Promise<StickerAudioResult>;
 }
 
 export declare const normalizeUserJid: (input?: string | null) => string | null;
@@ -44,3 +52,33 @@ export declare const participantIsAdmin: (participant?: GroupParticipant | null)
 export declare const participantIsSuperAdmin: (participant?: GroupParticipant | null) => boolean;
 export declare const participantJids: (participant?: GroupParticipant | null) => string[];
 export declare const withNoxstraHelpers: <T extends object>(sock: T) => T & NoxstraHelpers;
+
+export type StickerAudioInput = Buffer | Uint8Array | string | { url: string };
+
+export interface StickerAudioOptions {
+    /** sticker pack name written to EXIF; false skips EXIF entirely */
+    packname?: string | false;
+    author?: string;
+    emojis?: string[];
+    /** max audio / animated-sticker duration in seconds (default 60) */
+    maxDuration?: number;
+    /** animated sticker frame rate (video only) */
+    fps?: number;
+    /** WebP quality */
+    quality?: number;
+    audioBitrate?: string;
+    maxStickerBytes?: number;
+    /** ffmpeg binary path; defaults to FFMPEG_PATH or `ffmpeg` on PATH */
+    ffmpegPath?: string;
+    quoted?: unknown;
+    relayOptions?: Record<string, unknown>;
+}
+
+export interface StickerAudioResult {
+    messageId: string;
+    sticker: Buffer;
+    isAnimated: boolean;
+    seconds: number;
+}
+
+export declare const addStickerExif: (webpBuffer: Buffer, packname?: string, author?: string, emojis?: string[]) => Buffer;
