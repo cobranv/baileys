@@ -1,5 +1,5 @@
 {
-  "name": "@noxstra/baileys",
+  "name": "@noxstraa/baileys",
   "type": "module",
   "version": "1.0.8",
   "description": "Baileys fork for NoXstra Assistant with custom pairing code support",
