@@ -112,3 +112,38 @@ await assert.rejects(
     /not view-once media \(qid=ZZZZ cache=4 lastIds=/
 );
 console.log('view-once 1.0.18 fallback-scan tests passed');
+
+// 1.0.19: pesan perintah "rvo" yang meng-quote VO tidak boleh jadi kandidat
+const ev4 = new EventEmitter();
+let sent4;
+const sock4 = withNoxstraHelpers({
+    authState: { creds: { me: { id: '628111@s.whatsapp.net' } } },
+    signalRepository: { lidMapping: {} },
+    ev: ev4,
+    sendMessage: async (jid, content) => { sent4 = { jid, content }; return { key: { id: 'S4' } }; }
+});
+ev4.emit('messages.upsert', { type: 'notify', messages: [
+    // VO teks asli
+    { key: { id: 'VOASLI1', fromMe: false, remoteJid: '120@g.us', participant: '628222@s.whatsapp.net' }, message: { extendedTextMessage: { text: 'rahasia', viewOnce: true } } },
+    // pesan perintah reply VO teks (quoted dikosongkan WhatsApp)
+    { key: { id: 'CMD1', fromMe: false, remoteJid: '120@g.us', participant: '628222@s.whatsapp.net' }, message: { extendedTextMessage: { text: 'rvo', contextInfo: { stanzaId: 'Q1', quotedMessage: { extendedTextMessage: { text: '', viewOnce: true } } } } } },
+    // VO foto asli
+    { key: { id: 'VOASLI2', fromMe: false, remoteJid: '120@g.us', participant: '628222@s.whatsapp.net' }, message: { imageMessage: media } },
+    // pesan perintah reply VO foto
+    { key: { id: 'CMD2', fromMe: false, remoteJid: '120@g.us', participant: '628222@s.whatsapp.net' }, message: { extendedTextMessage: { text: 'rvo', contextInfo: { stanzaId: 'Q2', quotedMessage: { imageMessage: { mimetype: 'image/jpeg', viewOnce: true } } } } } }
+]});
+// quoted VO teks kosong, qid beda -> harus "rahasia", bukan "rvo"
+const u1 = await sock4.readViewOnce(
+    { id: 'Q1', mtype: 'extendedTextMessage', viewOnce: true, text: '', chat: '120@g.us', sender: '628222@s.whatsapp.net' },
+    { sendTo: '120@g.us', quoted: { key: { id: 'CMD1' } } }
+);
+assert.equal(u1.text, 'rahasia');
+assert.equal(sent4.content.text, 'rahasia');
+// quoted VO foto kosong -> harus download foto, bukan teks "rvo"
+const u2 = await sock4.readViewOnce(
+    { id: 'Q2', mtype: 'imageMessage', viewOnce: true, chat: '120@g.us', sender: '628222@s.whatsapp.net' },
+    { downloader, quoted: { key: { id: 'CMD2' } } }
+);
+assert.equal(u2.type, 'image');
+assert.equal(u2.buffer.toString(), 'fake-media-bytes');
+console.log('view-once 1.0.19 command-exclusion tests passed');
