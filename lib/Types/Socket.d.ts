@@ -109,6 +109,8 @@ export type SocketConfig = {
      * @deprecated This feature has been removed
      */
     printQRInTerminal?: boolean;
+    /** Pairing awal browser Android memakai identitas Safari (pairing Android langsung ditolak server 516); set false untuk opt-out. Default true. */
+    pairWithSafariFirst?: boolean;
     /** should events be emitted for actions done by this socket connection */
     emitOwnEvents: boolean;
     /**
