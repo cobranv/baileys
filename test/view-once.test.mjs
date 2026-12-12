@@ -147,3 +147,44 @@ const u2 = await sock4.readViewOnce(
 assert.equal(u2.type, 'image');
 assert.equal(u2.buffer.toString(), 'fake-media-bytes');
 console.log('view-once 1.0.19 command-exclusion tests passed');
+
+// 1.0.20: VO asli TANPA flag viewOnce (bentuk live: ext+messageContextInfo,
+// imageMessage+mediaKey saja) harus ketemu; perintah rvo tetap dikecualikan
+const ev5 = new EventEmitter();
+let sent5;
+const sock5 = withNoxstraHelpers({
+    authState: { creds: { me: { id: '628111@s.whatsapp.net' } } },
+    signalRepository: { lidMapping: {} },
+    ev: ev5,
+    sendMessage: async (jid, content) => { sent5 = { jid, content }; return { key: { id: 'S5' } }; }
+});
+ev5.emit('messages.upsert', { type: 'notify', messages: [
+    // VO teks chat lain tanpa flag (lebih lama) — tidak boleh kepilih
+    { key: { id: 'LAIN1', fromMe: false, remoteJid: '628999@s.whatsapp.net' }, message: { extendedTextMessage: { text: 'lain' }, messageContextInfo: {} } },
+    // VO teks asli: TANPA flag viewOnce, ada messageContextInfo
+    { key: { id: 'AC41FA23AC41FA23AC41FA23AC41FA23', fromMe: false, remoteJid: '120@g.us', participant: '628222@s.whatsapp.net' }, message: { extendedTextMessage: { text: 'tes' }, messageContextInfo: { deviceListMetadata: {} } } },
+    // perintah rvo meng-quote VO teks
+    { key: { id: 'CMD5', fromMe: false, remoteJid: '120@g.us', participant: '628222@s.whatsapp.net' }, message: { extendedTextMessage: { text: 'rvo', contextInfo: { stanzaId: 'Q5', quotedMessage: { extendedTextMessage: { text: '', viewOnce: true } } } } } },
+    // VO foto asli: imageMessage + mediaKey, TANPA flag/wrapper
+    { key: { id: 'FOTO1', fromMe: false, remoteJid: '120@g.us', participant: '628222@s.whatsapp.net' }, message: { imageMessage: { ...media, viewOnce: undefined }, messageContextInfo: {} } },
+    // perintah rvo meng-quote VO foto
+    { key: { id: 'CMD6', fromMe: false, remoteJid: '120@g.us', participant: '628222@s.whatsapp.net' }, message: { extendedTextMessage: { text: 'rvo', contextInfo: { stanzaId: 'Q6', quotedMessage: { imageMessage: { mimetype: 'image/jpeg', viewOnce: true } } } } } }
+]});
+const v1 = await sock5.readViewOnce(
+    { id: 'AC4B545AC36C1B847E2F8AE9489EBFE9', mtype: 'extendedTextMessage', viewOnce: true, text: '', chat: '120@g.us', sender: '628222@s.whatsapp.net' },
+    { sendTo: '120@g.us', quoted: { key: { id: 'CMD5' } } }
+);
+assert.equal(v1.text, 'tes');
+assert.equal(sent5.content.text, 'tes');
+const v2 = await sock5.readViewOnce(
+    { id: 'AC76916EB07A4866EAADD054F04A205E', mtype: 'imageMessage', viewOnce: true, chat: '120@g.us', sender: '628222@s.whatsapp.net' },
+    { downloader, quoted: { key: { id: 'CMD6' } } }
+);
+assert.equal(v2.type, 'image');
+assert.equal(v2.buffer.toString(), 'fake-media-bytes');
+// foto quoted kosong + cache miss -> error debug jelas, bukan null length
+await assert.rejects(
+    () => sock5.readViewOnce({ id: 'MISS1', mtype: 'videoMessage', viewOnce: true, chat: '628000@s.whatsapp.net', sender: '628000@s.whatsapp.net' }, { downloader }),
+    /not view-once media \(qid=MISS1 cache=5 lastIds=/
+);
+console.log('view-once 1.0.20 no-flag tests passed');
