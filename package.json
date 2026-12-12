@@ -1,7 +1,7 @@
 {
   "name": "@noxstraa/baileys",
   "type": "module",
-  "version": "1.0.21",
+  "version": "1.0.22",
   "description": "Baileys fork for NoXstra Assistant with custom pairing code support",
   "keywords": [
     "whatsapp",

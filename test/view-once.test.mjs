@@ -256,3 +256,32 @@ const w3 = await sock8.readViewOnce(
 );
 assert.equal(w3.text, 'dari nomor sendiri');
 console.log('view-once 1.0.21 quoted-empty strict tests passed');
+
+// 1.0.22: VO bertanda jelas, sender LID vs perintah PN (mismatch) tetap
+// kebuka di jalur quoted-kosong; dump cache muncul di error miss
+const ev9 = new EventEmitter();
+const sock9 = withNoxstraHelpers({
+    authState: { creds: { me: { id: '628111@s.whatsapp.net' } } },
+    signalRepository: { lidMapping: {} },
+    ev: ev9,
+    sendMessage: async () => ({ key: { id: 'S9' } })
+});
+ev9.emit('messages.upsert', { type: 'append', messages: [
+    { key: { id: 'BOT9', fromMe: true, remoteJid: '120@g.us' }, messageTimestamp: nowSec - 20, message: { extendedTextMessage: { text: 'Contoh: brat halo semua' } } },
+    // VO teks bertanda, participant bentuk LID, perintah dari bentuk PN
+    { key: { id: 'VO9AAAAA', fromMe: false, remoteJid: '120@g.us', participant: '123456789@lid' }, messageTimestamp: nowSec - 10, message: { extendedTextMessage: { text: 'isi lid', viewOnce: true }, messageContextInfo: {} } }
+]});
+const x1 = await sock9.readViewOnce(
+    { chat: '120@g.us', sender: '628222@s.whatsapp.net', viewOnce: true },
+    { quotedEmpty: true, chat: '120@g.us', sender: '628222@s.whatsapp.net', commandSender: '628222@s.whatsapp.net', commandTimestamp: nowSec }
+);
+assert.equal(x1.text, 'isi lid');
+// miss: error membawa dump tanpa nomor penuh
+await assert.rejects(
+    () => sock9.readViewOnce(
+        { id: 'MISS9', mtype: 'videoMessage', viewOnce: true, chat: '628000@s.whatsapp.net', sender: '628000@s.whatsapp.net' },
+        { downloader, commandTimestamp: nowSec }
+    ),
+    (e) => /dump=\[VO9AAAAA:extendedText:fm0:p=\.\.6789@lid:r=\.\.120@g\.us:age=10s:sc2:mk0:txt7/.test(e.message) && !e.message.includes('123456789')
+);
+console.log('view-once 1.0.22 marked-lid + dump tests passed');
