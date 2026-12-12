@@ -188,3 +188,71 @@ await assert.rejects(
     /not view-once media \(qid=MISS1 cache=5 lastIds=/
 );
 console.log('view-once 1.0.20 no-flag tests passed');
+
+// 1.0.21: quoted kosong tidak boleh mengambil teks bot sendiri
+// (live: bot membalas "Contoh: brat halo semua", bukan isi VO)
+const ev6 = new EventEmitter();
+let sent6;
+const sock6 = withNoxstraHelpers({
+    authState: { creds: { me: { id: '628111@s.whatsapp.net' } } },
+    signalRepository: { lidMapping: {} },
+    ev: ev6,
+    sendMessage: async (jid, content) => { sent6 = { jid, content }; return { key: { id: 'S6' } }; }
+});
+const nowSec = Math.floor(Date.now() / 1000);
+ev6.emit('messages.upsert', { type: 'notify', messages: [
+    // user kirim "brat"
+    { key: { id: 'BRAT1', fromMe: false, remoteJid: '120@g.us', participant: '628222@s.whatsapp.net' }, messageTimestamp: nowSec - 30, message: { conversation: 'brat' } },
+    // bot balas contoh (fromMe, tanpa tanda VO) — tidak boleh kepilih
+    { key: { id: 'BOT1', fromMe: true, remoteJid: '120@g.us' }, messageTimestamp: nowSec - 25, message: { extendedTextMessage: { text: 'Contoh: brat halo semua' } } },
+    // VO teks user tanpa flag (bentuk live)
+    { key: { id: 'VO6', fromMe: false, remoteJid: '120@g.us', participant: '628222@s.whatsapp.net' }, messageTimestamp: nowSec - 10, message: { extendedTextMessage: { text: 'rahasia' }, messageContextInfo: {} } },
+    // perintah rvo, quoted tidak terbaca
+    { key: { id: 'CMD7', fromMe: false, remoteJid: '120@g.us', participant: '628222@s.whatsapp.net' }, messageTimestamp: nowSec, message: { conversation: 'rvo' } }
+]});
+const w1 = await sock6.readViewOnce(
+    { chat: '120@g.us', sender: '628222@s.whatsapp.net', viewOnce: true },
+    { sendTo: '120@g.us', quoted: { key: { id: 'CMD7' } }, quotedEmpty: true, chat: '120@g.us', sender: '628222@s.whatsapp.net', commandSender: '628222@s.whatsapp.net', commandTimestamp: nowSec, triggerId: 'CMD7' }
+);
+assert.equal(w1.text, 'rahasia');
+assert.equal(sent6.content.text, 'rahasia');
+// tanpa VO user, hanya teks bot -> error debug, bukan teks bot
+const ev7 = new EventEmitter();
+const sock7 = withNoxstraHelpers({
+    authState: { creds: { me: { id: '628111@s.whatsapp.net' } } },
+    signalRepository: { lidMapping: {} },
+    ev: ev7,
+    sendMessage: async () => ({ key: { id: 'S7' } })
+});
+ev7.emit('messages.upsert', { type: 'notify', messages: [
+    { key: { id: 'BOT2', fromMe: true, remoteJid: '120@g.us' }, messageTimestamp: nowSec - 20, message: { extendedTextMessage: { text: 'Contoh: brat halo semua' } } },
+    // teks user lain di chat sama — sender beda, tidak boleh kepilih
+    { key: { id: 'LAIN6', fromMe: false, remoteJid: '120@g.us', participant: '628333@s.whatsapp.net' }, messageTimestamp: nowSec - 15, message: { extendedTextMessage: { text: 'punya orang' }, messageContextInfo: {} } },
+    // VO user tapi sudah lama (>10 menit) — tidak boleh kepilih
+    { key: { id: 'LAMA6', fromMe: false, remoteJid: '120@g.us', participant: '628222@s.whatsapp.net' }, messageTimestamp: nowSec - 3600, message: { extendedTextMessage: { text: 'basi' }, messageContextInfo: {} } }
+]});
+await assert.rejects(
+    () => sock7.readViewOnce(
+        { chat: '120@g.us', sender: '628222@s.whatsapp.net', viewOnce: true },
+        { quotedEmpty: true, chat: '120@g.us', sender: '628222@s.whatsapp.net', commandSender: '628222@s.whatsapp.net', commandTimestamp: nowSec }
+    ),
+    /not view-once media \(qid=- cache=3 lastIds=/
+);
+// VO nomor sendiri deviceSentMessage fromMe bertanda tetap kebuka (quoted kosong)
+const ev8 = new EventEmitter();
+const sock8 = withNoxstraHelpers({
+    authState: { creds: { me: { id: '628111@s.whatsapp.net' } } },
+    signalRepository: { lidMapping: {} },
+    ev: ev8,
+    sendMessage: async () => ({ key: { id: 'S8' } })
+});
+ev8.emit('messages.upsert', { type: 'notify', messages: [
+    { key: { id: 'BOT3', fromMe: true, remoteJid: '120@g.us' }, messageTimestamp: nowSec - 20, message: { extendedTextMessage: { text: 'Contoh: brat halo semua' } } },
+    { key: { id: 'VO8', fromMe: true, remoteJid: '120@g.us', participant: '628222@s.whatsapp.net' }, messageTimestamp: nowSec - 10, message: { deviceSentMessage: { destinationJid: '120@g.us', message: { extendedTextMessage: { text: 'dari nomor sendiri', viewOnce: true } } } } }
+]});
+const w3 = await sock8.readViewOnce(
+    { chat: '120@g.us', sender: '628222@s.whatsapp.net', viewOnce: true },
+    { quotedEmpty: true, chat: '120@g.us', sender: '628222@s.whatsapp.net', commandSender: '628222@s.whatsapp.net', commandTimestamp: nowSec }
+);
+assert.equal(w3.text, 'dari nomor sendiri');
+console.log('view-once 1.0.21 quoted-empty strict tests passed');
