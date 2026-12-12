@@ -67,3 +67,48 @@ assert.equal(sent2.content.text, 'rahasia');
 const r3 = await sock2.readViewOnce({ id: 'VO3', mtype: 'imageMessage', viewOnce: true }, { downloader });
 assert.equal(r3.type, 'image');
 console.log('view-once 1.0.17 cache tests passed');
+
+// 1.0.18: stanzaId quoted beda dari key.id pesan asli -> fallback scan cache
+const ev3 = new EventEmitter();
+let sent3;
+const sock3 = withNoxstraHelpers({
+    authState: { creds: { me: { id: '628111@s.whatsapp.net' } } },
+    signalRepository: { lidMapping: {} },
+    ev: ev3,
+    sendMessage: async (jid, content) => { sent3 = { jid, content }; return { key: { id: 'S3' } }; }
+});
+ev3.emit('messages.upsert', { type: 'notify', messages: [
+    // VO teks di chat lain (lebih lama) — tidak boleh kepilih
+    { key: { id: 'AAAA1111AAAA1111AAAA1111AAAA1111', fromMe: false, remoteJid: '628999@s.whatsapp.net' }, message: { extendedTextMessage: { text: 'punya orang lain', viewOnce: true } } },
+    // VO teks asli di chat yang benar
+    { key: { id: 'BBBB2222BBBB2222BBBB2222BBBB2222', fromMe: false, remoteJid: '628222@s.whatsapp.net' }, message: { extendedTextMessage: { text: 'isi rahasia', viewOnce: true } } },
+    // VO gambar asli di grup
+    { key: { id: 'CCCC3333CCCC3333CCCC3333CCCC3333', fromMe: false, remoteJid: '120@g.us', participant: '628222@s.whatsapp.net' }, message: { imageMessage: media } },
+    { key: { id: 'BIASA2', fromMe: false, remoteJid: '628222@s.whatsapp.net' }, message: { conversation: 'hai' } }
+]});
+// quoted kosong, qid beda total dari key.id asli, chat+sender cocok
+const t1 = await sock3.readViewOnce(
+    { id: 'ACA3CEEA7B02CF3E8BEB32699C1C2951', mtype: 'extendedTextMessage', viewOnce: true, text: '', chat: '628222@s.whatsapp.net', sender: '628222@s.whatsapp.net' },
+    { sendTo: '628222@s.whatsapp.net' }
+);
+assert.equal(t1.text, 'isi rahasia');
+assert.equal(sent3.content.text, 'isi rahasia');
+// VO media, qid beda, grup + participant cocok
+const t2 = await sock3.readViewOnce(
+    { id: 'DDDD4444DDDD4444DDDD4444DDDD4444', mtype: 'imageMessage', viewOnce: true, chat: '120@g.us', sender: '628222@s.whatsapp.net' },
+    { downloader }
+);
+assert.equal(t2.type, 'image');
+assert.equal(t2.buffer.toString(), 'fake-media-bytes');
+// alias id beda kapital tetap ketemu exact
+const t3 = await sock3.readViewOnce(
+    { id: 'bbbb2222bbbb2222bbbb2222bbbb2222', mtype: 'extendedTextMessage', viewOnce: true, text: '' },
+    {}
+);
+assert.equal(t3.text, 'isi rahasia');
+// miss total: error bawa debug cache + lastIds
+await assert.rejects(
+    () => sock3.readViewOnce({ id: 'ZZZZ', mtype: 'videoMessage', viewOnce: true, chat: '628000@s.whatsapp.net', sender: '628000@s.whatsapp.net' }, { downloader }),
+    /not view-once media \(qid=ZZZZ cache=4 lastIds=/
+);
+console.log('view-once 1.0.18 fallback-scan tests passed');
