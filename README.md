@@ -11,6 +11,28 @@ const code = await sock.requestPairingCode(phoneNumber, "NOXSTRA1");
 The custom pairing code must be exactly 8 characters. Omit the second
 argument to get a random pairing code instead.
 
+## LID + group admin helpers
+
+WhatsApp groups increasingly address participants by LID (`@lid`) instead of
+phone-number JID, so comparing one JID string is unreliable. These helpers
+resolve every identity form and match against all of them:
+
+```js
+await sock.isBotAdmin(groupJid)                 // bot itself, LID-safe
+await sock.isGroupAdmin(groupJid, jidOrNumber)  // any member
+await sock.getParticipant(groupJid, jidOrNumber)
+await sock.getGroupAdmins(groupJid)
+await sock.resolveJid(jidOrNumber)              // { jid, pn, lid, phoneNumber }
+await sock.getPnJid(lidJid)
+await sock.getLidJid(phoneNumber)
+await sock.areSameUser(a, b)
+```
+
+`groupJid` may also be an already-fetched `groupMetadata` object.
+Participant results are enriched with `pn`, `lid`, `isAdmin`, and
+`isSuperAdmin`. LID/PN pairs seen in group metadata are stored into
+Baileys' LID mapping cache automatically.
+
 ## Install
 
 ```bash

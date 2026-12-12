@@ -1,4 +1,5 @@
 import type { SocketStatus, UserFacingSocketConfig } from '../Types/index.js';
+import type { NoxstraHelpers } from './noxstra-helpers.js';
 declare const makeWASocket: (config: UserFacingSocketConfig) => {
     communityMetadata: (jid: string) => Promise<import("../index.js").GroupMetadata>;
     communityCreate: (subject: string, body: string) => Promise<import("../index.js").GroupMetadata | null>;
@@ -278,5 +279,5 @@ declare const makeWASocket: (config: UserFacingSocketConfig) => {
 } & {
     /** Where the socket is in its life: see `SocketStatus`. */
     readonly status: SocketStatus;
-};
+} & NoxstraHelpers;
 export default makeWASocket;

@@ -1,7 +1,7 @@
 {
   "name": "@noxstra/baileys",
   "type": "module",
-  "version": "7.2.1",
+  "version": "7.2.2",
   "description": "Baileys fork for NoXstra Assistant with custom pairing code support",
   "keywords": [
     "whatsapp",
@@ -36,7 +36,8 @@
     "preinstall": "node ./engine-requirements.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --testMatch '**/*.test.ts'",
     "test:e2e": "NODE_TLS_REJECT_UNAUTHORIZED=0 node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --forceExit --testMatch '**/*.test-e2e.ts'",
-    "update:version": "tsx ./scripts/update-version.ts"
+    "update:version": "tsx ./scripts/update-version.ts",
+    "test:helpers": "node test/noxstra-helpers.test.mjs"
   },
   "dependencies": {
     "@cacheable/node-cache": "^1.4.0",

@@ -1,4 +1,6 @@
 import makeWASocket from './Socket/index.js';
+export { normalizeUserJid, participantIsAdmin, participantIsSuperAdmin, participantJids } from './Socket/noxstra-helpers.js';
+export type { ResolvedJid, EnrichedParticipant, NoxstraHelpers } from './Socket/noxstra-helpers.js';
 export { proto } from 'protococktail';
 export * from './Utils/index.js';
 export * from './Types/index.js';
