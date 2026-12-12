@@ -45,6 +45,12 @@ export interface NoxstraHelpers {
     sendImageAsStickerAudio: (jid: string, image: StickerAudioInput, audio: StickerAudioInput, quoted?: unknown, options?: StickerAudioOptions) => Promise<StickerAudioResult>;
     /** Send an animated audio sticker from a video + audio. */
     sendVideoAsStickerAudio: (jid: string, video: StickerAudioInput, audio: StickerAudioInput, quoted?: unknown, options?: StickerAudioOptions) => Promise<StickerAudioResult>;
+    /**
+     * Download view-once media. Accepts a WAMessage, an `m.quoted` style
+     * object, or raw message content. Pass `options.sendTo` to resend it
+     * as normal media in the same call.
+     */
+    readViewOnce: (message: unknown, options?: ReadViewOnceOptions) => Promise<ReadViewOnceResult>;
 }
 
 export declare const normalizeUserJid: (input?: string | null) => string | null;
@@ -82,3 +88,32 @@ export interface StickerAudioResult {
 }
 
 export declare const addStickerExif: (webpBuffer: Buffer, packname?: string, author?: string, emojis?: string[]) => Buffer;
+
+export interface ViewOnceMedia {
+    type: 'image' | 'video' | 'audio' | 'sticker' | 'document';
+    media: Record<string, unknown>;
+    caption: string;
+    mimetype: string | null;
+    seconds: number | null;
+    ptt: boolean;
+    key: unknown;
+}
+
+export interface ReadViewOnceOptions {
+    /** resend the media as a normal message to this JID */
+    sendTo?: string;
+    quoted?: unknown;
+    caption?: string;
+    mimetype?: string;
+    ptt?: boolean;
+    /** custom downloader, mainly for tests */
+    downloader?: (media: Record<string, unknown>, type: string) => Promise<Buffer>;
+}
+
+export interface ReadViewOnceResult extends ViewOnceMedia {
+    buffer: Buffer;
+    sent?: unknown;
+}
+
+export declare const unwrapViewOnce: (message: unknown) => ViewOnceMedia | null;
+export declare const isViewOnce: (message: unknown) => boolean;

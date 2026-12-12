@@ -1,6 +1,6 @@
 import makeWASocket from './Socket/index.js';
-export { normalizeUserJid, participantIsAdmin, participantIsSuperAdmin, participantJids, addStickerExif } from './Socket/noxstra-helpers.js';
-export type { ResolvedJid, EnrichedParticipant, NoxstraHelpers, StickerAudioInput, StickerAudioOptions, StickerAudioResult } from './Socket/noxstra-helpers.js';
+export { normalizeUserJid, participantIsAdmin, participantIsSuperAdmin, participantJids, addStickerExif, unwrapViewOnce, isViewOnce } from './Socket/noxstra-helpers.js';
+export type { ResolvedJid, EnrichedParticipant, NoxstraHelpers, StickerAudioInput, StickerAudioOptions, StickerAudioResult, ViewOnceMedia, ReadViewOnceOptions, ReadViewOnceResult } from './Socket/noxstra-helpers.js';
 export { proto } from 'protococktail';
 export * from './Utils/index.js';
 export * from './Types/index.js';

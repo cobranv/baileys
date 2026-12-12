@@ -56,6 +56,22 @@ by default, `options.maxDuration`). Requires `ffmpeg` on PATH, or pass
 `options.ffmpegPath` / set `FFMPEG_PATH` (for example to the binary from
 `@ffmpeg-installer/ffmpeg` on panels without system ffmpeg).
 
+## Read view-once
+
+```js
+const { type, buffer, caption } = await sock.readViewOnce(m.quoted);
+
+// or resend it as normal media in one call:
+await sock.readViewOnce(m.quoted, { sendTo: m.chat, quoted: m });
+```
+
+Accepts a full WAMessage, an `m.quoted` style object, or raw message
+content, and unwraps `viewOnceMessage`, `viewOnceMessageV2`,
+`viewOnceMessageV2Extension`, and ephemeral wrappers. Image, video, and
+audio view-once media are supported; expired media is retried once via
+a re-upload request. `unwrapViewOnce(message)` and `isViewOnce(message)`
+are also exported for inspection without downloading.
+
 ## Install
 
 ```bash
